@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>感情管理ダッシュボード - シック版</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        /* ナビゲーション */
+        nav {
+            background: rgba(15, 15, 15, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        nav div {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        nav h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        nav a {
+            color: #b0b0b0;
+            text-decoration: none;
+            transition: color 0.3s;
+            font-size: 0.95rem;
+        }
+
+        nav a:hover {
+            color: #fff;
+        }
+
+        /* コンテナ */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        h2 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            letter-spacing: 0.3px;
+        }
+
+        /* グリッド */
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* カード共通 */
+        .card {
+            background: rgba(40, 40, 40, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            background: rgba(40, 40, 40, 0.7);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* 感情カード */
+        .emotion-card {
+            text-align: center;
+        }
+
+        .emotion-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .emotion-input {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+        }
+
+        .emotion-input label {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #b0b0b0;
+        }
+
+        .emotion-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .emotion-name.anger { color: #ff6b6b; }
+        .emotion-name.disappointment { color: #ffa502; }
+        .emotion-name.worry { color: #4dabf7; }
+
+        .level-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .level-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s;
+        }
+
+        .level-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .level-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s;
+        }
+
+        .level-display {
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            display: inline-block;
+        }
+
+        .level-display.level-1 { color: #90ee90; }
+        .level-display.level-2 { color: #ffeb3b; }
+        .level-display.level-3 { color: #ffa502; }
+        .level-display.level-4 { color: #ff6b6b; }
+        .level-display.level-5 { color: #d32f2f; }
+
+        /* 日付・備考 */
+        .input-group {
+            margin-bottom: 1.2rem;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: #b0b0b0;
+            font-weight: 500;
+        }
+
+        input[type="date"],
+        textarea {
+            width: 100%;
+            padding: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-family: inherit;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        input[type="date"]:focus,
+        textarea:focus {
+            outline: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        /* ボタン */
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        button {
+            flex: 1;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #b0b0b0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            color: #e0e0e0;
+        }
+
+        /* グラフコンテナ */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 2rem;
+        }
+
+        /* 記録テーブル */
+        .records-section {
+            grid-column: 1 / -1;
+        }
+
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .records-table thead {
+            background: rgba(255, 255, 255, 0.05);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .records-table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #b0b0b0;
+        }
+
+        .records-table td {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .records-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .emotion-badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .emotion-badge.anger {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff6b6b;
+        }
+
+        .emotion-badge.disappointment {
+            background: rgba(255, 165, 2, 0.2);
+            color: #ffa502;
+        }
+
+        .emotion-badge.worry {
+            background: rgba(77, 171, 247, 0.2);
+            color: #4dabf7;
+        }
+
+        /* フッター */
+        footer {
+            background: rgba(15, 15, 15, 0.8);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            text-align: center;
+            color: #808080;
+            margin-top: 3rem;
+        }
+
+        footer a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* 統計情報 */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-box h4 {
+            color: #b0b0b0;
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .stat-value.anger { color: #ff6b6b; }
+        .stat-value.disappointment { color: #ffa502; }
+        .stat-value.worry { color: #4dabf7; }
+    </style>
+</head>
+<body>
+    <!-- ナビゲーション -->
+    <nav>
+        <div>
+            <h1>🎭 感情管理ダッシュボード</h1>
+            <a href="index.html">← トップに戻る</a>
+        </div>
+    </nav>
+
+    <!-- メインコンテンツ -->
+    <div class="container">
+        <h2>感情レベルの記録と分析</h2>
+
+        <!-- 統計情報 -->
+        <div class="stats-grid">
+            <div class="stat-box">
+                <h4>怒り 平均</h4>
+                <div class="stat-value anger" id="avg-anger">0</div>
+            </div>
+            <div class="stat-box">
+                <h4>失望 平均</h4>
+                <div class="stat-value disappointment" id="avg-disappointment">0</div>
+            </div>
+            <div class="stat-box">
+                <h4>心配 平均</h4>
+                <div class="stat-value worry" id="avg-worry">0</div>
+            </div>
+        </div>
+
+        <!-- メインコンテンツグリッド -->
+        <div class="grid">
+            <!-- 感情入力パネル -->
+            <div class="card emotion-card">
+                <h3>📝 感情レベルを記録</h3>
+                
+                <div class="input-group">
+                    <label>記録日</label>
+                    <input type="date" id="recordDate">
+                </div>
+
+                <div class="emotion-selector">
+                    <!-- 怒り -->
+                    <div class="emotion-input">
+                        <div class="emotion-name anger">🔴 怒り</div>
+                        <input type="range" id="anger-slider" class="level-slider" min="1" max="5" value="1">
+                        <div class="level-display level-1" id="anger-display">レベル: 1</div>
+                    </div>
+
+                    <!-- 失望 -->
+                    <div class="emotion-input">
+                        <div class="emotion-name disappointment">🟠 失望</div>
+                        <input type="range" id="disappointment-slider" class="level-slider" min="1" max="5" value="1">
+                        <div class="level-display level-1" id="disappointment-display">レベル: 1</div>
+                    </div>
+
+                    <!-- 心配 -->
+                    <div class="emotion-input">
+                        <div class="emotion-name worry">🔵 心配</div>
+                        <input type="range" id="worry-slider" class="level-slider" min="1" max="5" value="1">
+                        <div class="level-display level-1" id="worry-display">レベル: 1</div>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>備考・コメント</label>
+                    <textarea id="notes-input" placeholder="感情に関する詳細を記入してください..."></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" onclick="saveRecord()">💾 記録を保存</button>
+                    <button class="btn-secondary" onclick="clearForm()">クリア</button>
+                </div>
+            </div>
+
+            <!-- グラフパネル -->
+            <div class="card">
+                <h3>📊 7日間のトレンド</h3>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 記録一覧 -->
+        <div class="card records-section">
+            <h3>📋 最近の記録</h3>
+            <table class="records-table">
+                <thead>
+                    <tr>
+                        <th>日付</th>
+                        <th>怒り</th>
+                        <th>失望</th>
+                        <th>心配</th>
+                        <th>備考</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="records-tbody">
+                    <!-- JavaScriptで動的に生成 -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- フッター -->
+    <footer>
+        <p><strong>感情管理ダッシュボード</strong></p>
+        <p style="font-size: 0.9rem; margin-top: 0.5rem;">感情の変化を記録し、パターンを理解することで、より良い自己管理をサポートします。</p>
+        <p style="font-size: 0.85rem; margin-top: 1rem; opacity: 0.7;">&copy; 2026 Emotion Management Platform. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // localStorage キー
+        const STORAGE_KEY = 'emotion-records';
+
+        // 初期化
+        function init() {
+            setDateToToday();
+            setupSliders();
+            loadRecords();
+            updateChart();
+            updateStats();
+        }
+
+        // 日付を今日に設定
+        function setDateToToday() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('recordDate').value = today;
+        }
+
+        // スライダーのイベントリスナー設定
+        function setupSliders() {
+            const emotions = ['anger', 'disappointment', 'worry'];
+            
+            emotions.forEach(emotion => {
+                const slider = document.getElementById(`${emotion}-slider`);
+                const display = document.getElementById(`${emotion}-display`);
+                
+                slider.addEventListener('input', (e) => {
+                    const level = parseInt(e.target.value);
+                    updateDisplay(display, level, emotion);
+                });
+            });
+        }
+
+        // ディスプレイ更新
+        function updateDisplay(display, level, emotion) {
+            display.textContent = `レベル: ${level}`;
+            display.className = `level-display level-${level}`;
+        }
+
+        // 記録を保存
+        function saveRecord() {
+            const date = document.getElementById('recordDate').value;
+            const angerLevel = parseInt(document.getElementById('anger-slider').value);
+            const disappointmentLevel = parseInt(document.getElementById('disappointment-slider').value);
+            const worryLevel = parseInt(document.getElementById('worry-slider').value);
+            const notes = document.getElementById('notes-input').value;
+
+            if (!date) {
+                alert('日付を選択してください');
+                return;
+            }
+
+            const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const existingIndex = records.findIndex(r => r.date === date);
+
+            const newRecord = {
+                id: Date.now(),
+                date,
+                anger: angerLevel,
+                disappointment: disappointmentLevel,
+                worry: worryLevel,
+                notes
+            };
+
+            if (existingIndex >= 0) {
+                records[existingIndex] = newRecord;
+            } else {
+                records.push(newRecord);
+            }
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            alert('✓ 記録を保存しました');
+            clearForm();
+            loadRecords();
+            updateChart();
+            updateStats();
+        }
+
+        // フォームをクリア
+        function clearForm() {
+            setDateToToday();
+            document.getElementById('anger-slider').value = 1;
+            document.getElementById('disappointment-slider').value = 1;
+            document.getElementById('worry-slider').value = 1;
+            document.getElementById('notes-input').value = '';
+            
+            updateDisplay(document.getElementById('anger-display'), 1, 'anger');
+            updateDisplay(document.getElementById('disappointment-display'), 1, 'disappointment');
+            updateDisplay(document.getElementById('worry-display'), 1, 'worry');
+        }
+
+        // 記録を読み込み
+        function loadRecords() {
+            const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const tbody = document.getElementById('records-tbody');
+            tbody.innerHTML = '';
+
+            records.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(record => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${record.date}</td>
+                    <td><span class="emotion-badge anger">Lv${record.anger}</span></td>
+                    <td><span class="emotion-badge disappointment">Lv${record.disappointment}</span></td>
+                    <td><span class="emotion-badge worry">Lv${record.worry}</span></td>
+                    <td>${record.notes.substring(0, 50)}</td>
+                    <td><button class="btn-secondary" style="width: 80px; padding: 0.4rem;" onclick="deleteRecord(${record.id})">削除</button></td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // 記録を削除
+        function deleteRecord(id) {
+            if (!confirm('この記録を削除しますか？')) return;
+            
+            let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            records = records.filter(r => r.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            loadRecords();
+            updateChart();
+            updateStats();
+        }
+
+        // チャートを更新
+        let chart = null;
+
+        function updateChart() {
+            const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            const last7Days = getLast7Days();
+            
+            const angerData = last7Days.map(date => {
+                const record = records.find(r => r.date === date);
+                return record ? record.anger : null;
+            });
+
+            const disappointmentData = last7Days.map(date => {
+                const record = records.find(r => r.date === date);
+                return record ? record.disappointment : null;
+            });
+
+            const worryData = last7Days.map(date => {
+                const record = records.find(r => r.date === date);
+                return record ? record.worry : null;
+            });
+
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            
+            if (chart) {
+                chart.destroy();
+            }
+
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: last7Days.map(d => d.substring(5)),
+                    datasets: [
+                        {
+                            label: '怒り',
+                            data: angerData,
+                            borderColor: '#ff6b6b',
+                            backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true,
+                            pointBackgroundColor: '#ff6b6b',
+                            pointBorderColor: '#ff6b6b',
+                            pointRadius: 5
+                        },
+                        {
+                            label: '失望',
+                            data: disappointmentData,
+                            borderColor: '#ffa502',
+                            backgroundColor: 'rgba(255, 165, 2, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true,
+                            pointBackgroundColor: '#ffa502',
+                            pointBorderColor: '#ffa502',
+                            pointRadius: 5
+                        },
+                        {
+                            label: '心配',
+                            data: worryData,
+                            borderColor: '#4dabf7',
+                            backgroundColor: 'rgba(77, 171, 247, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true,
+                            pointBackgroundColor: '#4dabf7',
+                            pointBorderColor: '#4dabf7',
+                            pointRadius: 5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#b0b0b0',
+                                font: { size: 12 }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 1,
+                            max: 5,
+                            ticks: { color: '#808080' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        },
+                        x: {
+                            ticks: { color: '#808080' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 過去7日間の日付を取得
+        function getLast7Days() {
+            const dates = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                dates.push(date.toISOString().split('T')[0]);
+            }
+            return dates;
+        }
+
+        // 統計情報を更新
+        function updateStats() {
+            const records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            
+            if (records.length === 0) {
+                document.getElementById('avg-anger').textContent = '0';
+                document.getElementById('avg-disappointment').textContent = '0';
+                document.getElementById('avg-worry').textContent = '0';
+                return;
+            }
+
+            const avgAnger = Math.round(records.reduce((sum, r) => sum + r.anger, 0) / records.length * 10) / 10;
+            const avgDisappointment = Math.round(records.reduce((sum, r) => sum + r.disappointment, 0) / records.length * 10) / 10;
+            const avgWorry = Math.round(records.reduce((sum, r) => sum + r.worry, 0) / records.length * 10) / 10;
+
+            document.getElementById('avg-anger').textContent = avgAnger;
+            document.getElementById('avg-disappointment').textContent = avgDisappointment;
+            document.getElementById('avg-worry').textContent = avgWorry;
+        }
+
+        // 初期化
+        init();
+    </script>
+</body>
+</html>
