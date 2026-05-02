@@ -3,7 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>セルフケア・ナビゲーション - 心と身体の包括的ソリューション</title>
+    <title>My感情ログ - 認知行動療法ベース感情管理</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -11,315 +15,817 @@
             box-sizing: border-box;
         }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            line-height: 1.6;
-            color: #333;
+        html, body, #root {
+            width: 100%;
+            height: 100%;
         }
 
-        /* ナビゲーション */
-        nav {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            padding: 1rem 2rem;
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f5f5f5;
+            color: #2c3e50;
+        }
+
+        /* ヘッダー */
+        header {
+            background: white;
+            border-bottom: 1px solid #e8e8e8;
             position: sticky;
             top: 0;
-            z-index: 100;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 10;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
         }
 
-        nav ul {
-            list-style: none;
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 1rem 1.5rem;
             display: flex;
-            justify-content: center;
-            gap: 2rem;
-        }
-
-        nav a {
-            color: white;
-            text-decoration: none;
-            font-weight: 500;
-            transition: opacity 0.3s;
-        }
-
-        nav a:hover {
-            opacity: 0.8;
-        }
-
-        /* ヘロー */
-        .hero {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            padding: 6rem 2rem;
-            text-align: center;
-            min-height: 500px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
+            height: 64px;
         }
 
-        .hero h1 {
-            font-size: 3.5rem;
-            margin-bottom: 1rem;
-            animation: slideUp 0.8s ease-out;
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #2c3e50;
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: 0.3px;
         }
 
-        .hero p {
-            font-size: 1.3rem;
-            margin-bottom: 2rem;
-            opacity: 0.95;
-            animation: slideUp 1s ease-out;
+        .header-nav {
+            display: flex;
+            gap: 0.5rem;
         }
 
-        .cta-button {
-            background: white;
-            color: #667eea;
-            padding: 1rem 2rem;
+        .tab-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
             border: none;
-            border-radius: 50px;
-            font-size: 1.1rem;
-            font-weight: bold;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 500;
             cursor: pointer;
-            transition: transform 0.3s, box-shadow 0.3s;
-            animation: slideUp 1.2s ease-out;
+            transition: all 0.3s;
+            background: transparent;
+            color: #7f8c8d;
         }
 
-        .cta-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        .tab-btn.active {
+            background: #f0f4f8;
+            color: #2c3e50;
+            font-weight: 600;
         }
 
-        /* フィーチャー */
-        .features {
-            padding: 4rem 2rem;
-            background: #f8f9fa;
+        .tab-btn:hover:not(.active) {
+            background: #f9f9f9;
+            color: #2c3e50;
         }
 
-        .features h2 {
-            text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 3rem;
-            color: #333;
-        }
-
-        .feature-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
+        /* メインコンテンツ */
+        main {
             max-width: 1200px;
             margin: 0 auto;
+            padding: 2rem 1.5rem;
+            min-height: calc(100vh - 64px);
         }
 
-        .feature-card {
+        /* フォーム */
+        .form-container {
             background: white;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+
+        .form-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e8e8e8;
+            background: #fafafa;
+        }
+
+        .form-header h2 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .form-header p {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .form-body {
             padding: 2rem;
-            border-radius: 10px;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
-            transition: transform 0.3s, box-shadow 0.3s;
-            text-align: center;
         }
 
-        .feature-card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+        .form-group {
+            margin-bottom: 1.5rem;
         }
 
-        .feature-icon {
-            font-size: 3rem;
-            margin-bottom: 1rem;
-        }
-
-        .feature-card h3 {
-            margin-bottom: 1rem;
-            color: #667eea;
-        }
-
-        /* 価格セクション */
-        .pricing {
-            padding: 4rem 2rem;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        .pricing h2 {
-            text-align: center;
-            font-size: 2.5rem;
-            margin-bottom: 3rem;
-        }
-
-        .pricing-grid {
+        .form-row {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 2rem;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
         }
 
-        .price-card {
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .form-group label .required {
+            color: #e74c3c;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
             background: white;
-            border: 2px solid #e0e0e0;
-            border-radius: 10px;
-            padding: 2rem;
-            text-align: center;
+            border: 1px solid #d0d0d0;
+            border-radius: 6px;
+            color: #2c3e50;
+            font-family: inherit;
+            font-size: 0.95rem;
             transition: all 0.3s;
         }
 
-        .price-card.featured {
-            border-color: #667eea;
-            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
-            transform: scale(1.05);
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: #bdc3c7;
         }
 
-        .price-card h3 {
-            margin-bottom: 1rem;
-            color: #333;
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            background: #fafafa;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
         }
 
-        .price {
-            font-size: 2.5rem;
-            color: #667eea;
-            margin-bottom: 1rem;
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
         }
 
-        .price-list {
-            text-align: left;
-            margin: 1.5rem 0;
-            list-style: none;
+        /* 感情レベルセクション */
+        .emotion-section {
+            background: #fafafa;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
         }
 
-        .price-list li {
-            padding: 0.5rem 0;
-            border-bottom: 1px solid #eee;
+        .emotion-section h3 {
+            font-size: 1rem;
+            margin-bottom: 1.5rem;
+            color: #2c3e50;
+            font-weight: 600;
         }
 
-        .price-list li:before {
-            content: "✓ ";
-            color: #667eea;
-            font-weight: bold;
+        .emotion-input-group {
+            margin-bottom: 1.5rem;
         }
 
-        /* フッター */
-        footer {
-            background: #333;
+        .emotion-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            font-weight: 500;
+            font-size: 0.95rem;
+            color: #2c3e50;
+        }
+
+        .emotion-label.anger { color: #e74c3c; }
+        .emotion-label.disappointment { color: #f39c12; }
+        .emotion-label.worry { color: #3498db; }
+
+        .emotion-slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e8e8e8;
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .emotion-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #34495e;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .emotion-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #34495e;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .level-display {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            background: #f0f4f8;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+            color: #2c3e50;
+        }
+
+        /* ボタン */
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid #e8e8e8;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #34495e;
             color: white;
-            padding: 2rem;
-            text-align: center;
+            box-shadow: 0 2px 8px rgba(52, 73, 94, 0.2);
         }
 
-        /* アニメーション */
-        @keyframes slideUp {
-            from {
-                opacity: 0;
-                transform: translateY(30px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+        .btn-primary:hover {
+            background: #2c3e50;
+            box-shadow: 0 4px 12px rgba(52, 73, 94, 0.3);
         }
 
-        /* レスポンシブ */
+        .btn-secondary {
+            background: white;
+            color: #34495e;
+            border: 1px solid #d0d0d0;
+        }
+
+        .btn-secondary:hover {
+            background: #f9f9f9;
+            border-color: #bdc3c7;
+        }
+
+        /* リスト */
+        .logs-container {
+            display: space-y-4;
+        }
+
+        .log-card {
+            background: white;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+
+        .log-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-color: #d0d0d0;
+        }
+
+        .log-header {
+            padding: 1.25rem;
+            border-bottom: 1px solid #e8e8e8;
+            background: #fafafa;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .log-date {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .log-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .log-badges {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge.anger { background: #fadbd8; color: #e74c3c; }
+        .badge.disappointment { background: #fde8d6; color: #f39c12; }
+        .badge.worry { background: #d6eaf8; color: #3498db; }
+        .badge.tag { background: #f0f0f0; color: #7f8c8d; }
+
+        .log-body {
+            padding: 1.5rem;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
         @media (max-width: 768px) {
-            .hero h1 {
-                font-size: 2rem;
+            .content-grid {
+                grid-template-columns: 1fr;
             }
+        }
 
-            nav ul {
-                flex-direction: column;
-                gap: 0.5rem;
-            }
+        .content-box {
+            background: #fafafa;
+            padding: 1rem;
+            border-radius: 6px;
+            border: 1px solid #e8e8e8;
+        }
 
-            .price-card.featured {
-                transform: scale(1);
-            }
+        .content-box h4 {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 0.75rem;
+        }
+
+        .content-box p {
+            color: #34495e;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            background: white;
+            border: 1px dashed #d0d0d0;
+            border-radius: 8px;
+            color: #7f8c8d;
+        }
+
+        .empty-state p {
+            margin-bottom: 1.5rem;
+        }
+
+        .empty-state .btn {
+            display: inline-block;
+        }
+
+        /* グラフコンテナ */
+        .chart-container {
+            background: white;
+            border: 1px solid #e8e8e8;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            position: relative;
+            height: 350px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .chart-inner {
+            position: relative;
+            height: calc(100% - 40px);
         }
     </style>
 </head>
 <body>
-    <!-- ナビゲーション -->
-    <nav>
-        <ul>
-            <li><a href="#home">ホーム</a></li>
-            <li><a href="#features">機能</a></li>
-            <li><a href="#pricing">根拠</a></li>
-            <li><a href="#contact">お問い合わせ</a></li>
-        </ul>
-    </nav>
+    <div id="root"></div>
 
-    <!-- ヒーロー -->
-    <section class="hero" id="home">
-        <h1>🌿 セルフケアの真髄</h1>
-        <p>科学的なアプローチで心身の健康を総合的に管理する次世代プラットフォーム</p>
-        <a href="emotion-dashboard.html" style="text-decoration: none;"><button class="cta-button">健康管理を開始する</button></a>
-    </section>
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
 
-    <!-- フィーチャー -->
-    <section class="features" id="features">
-        <h2>主要機能</h2>
-        <div class="feature-grid">
-            <div class="feature-card">
-                <div class="feature-icon">📊</div>
-                <h3>包括的なモニタリング</h3>
-                <p>気分、睡眠、食事、ストレスなど複数の生活指標を一元管理。データに基づいた自己理解が可能</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">🧠</div>
-                <h3>心身の状態把握</h3>
-                <p>良好サイン、注意サイン、悪化サインを記録し、早期対応で健康維持をサポート</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">🔄</div>
-                <h3>リカバリー支援</h3>
-                <p>スキンケア、マインドフルネス、栄養補給など、パーソナライズされたリカバリー方法を提案</p>
-            </div>
-        </div>
-    </section>
+        const initialLogs = [
+            {
+                id: 1,
+                date: '2026-04-14',
+                name: '模擬就労を引きずる',
+                fact: '年上の方に上から目線',
+                emotion: '申し訳なさより恥ずかしさ',
+                anger: 2,
+                disappointment: 3,
+                worry: 4,
+                control: '4: ほぼ安定',
+                action: '情報を遮断して寝た',
+                evaluation: '何も就寝時間前にすることではなかった',
+                tag: ''
+            },
+            {
+                id: 2,
+                date: '2026-04-06',
+                name: '月曜の憂鬱',
+                fact: 'スタッフの方(武さん)に失礼な態度をした',
+                emotion: '就活に影響が出ないか心配',
+                anger: 2,
+                disappointment: 4,
+                worry: 5,
+                control: '2: 不安が強い',
+                action: '',
+                evaluation: 'うまく整理できなかった',
+                tag: ''
+            }
+        ];
 
-    <!-- 実証ベース -->
-    <section class="pricing" id="pricing">
-        <h2>科学的根拠</h2>
-        <div class="pricing-grid">
-            <div class="price-card">
-                <h3>🔬 認知行動療法 (CBT)</h3>
-                <div style="font-size: 1rem; color: #667eea; margin: 1rem 0; font-weight: bold;">思考パターンの最適化</div>
-                <ul class="price-list">
-                    <li>ストレス対処戦略の実装</li>
-                    <li>ネガティブサイクルの検出</li>
-                    <li>リアルタイムフィードバック</li>
-                </ul>
-                <button class="cta-button" style="width: 100%; margin-top: 1rem;">詳細を見る</button>
-            </div>
-            <div class="price-card featured">
-                <h3>🌙 睡眠・疲労管理</h3>
-                <div style="font-size: 1rem; color: #667eea; margin: 1rem 0; font-weight: bold;">質の高い生活リズム</div>
-                <ul class="price-list">
-                    <li>睡眠品質の追跡</li>
-                    <li>疲労レベルの分析</li>
-                    <li>最適な休息提案</li>
-                    <li>リズム正常化プログラム</li>
-                </ul>
-                <button class="cta-button" style="width: 100%; margin-top: 1rem;">詳細を見る</button>
-            </div>
-            <div class="price-card">
-                <h3>🥗 栄養・運動科学</h3>
-                <div style="font-size: 1rem; color: #667eea; margin: 1rem 0; font-weight: bold;">ホリスティックウェルネス</div>
-                <ul class="price-list">
-                    <li>食事習慣の最適化</li>
-                    <li>運動パターン管理</li>
-                    <li>栄養バランス分析</li>
-                </ul>
-                <button class="cta-button" style="width: 100%; margin-top: 1rem;">詳細を見る</button>
-            </div>
-        </div>
-    </section>
+        function App() {
+            const [logs, setLogs] = useState(initialLogs);
+            const [activeTab, setActiveTab] = useState('list');
+            const chartRef = useRef(null);
+            const chartInstance = useRef(null);
 
-    <!-- フッター -->
-    <footer>
-        <div style="max-width: 1200px; margin: 0 auto; padding-bottom: 1rem;">
-            <p><strong>セルフケア・ナビゲーション</strong> - 心と身体の健康管理プラットフォーム</p>
-            <p style="font-size: 0.9rem; margin-top: 0.5rem;">本サービスは医学的診断ツールではありません。異常を感じた場合は医療機関にご相談ください。</p>
-            <p style="font-size: 0.85rem; margin-top: 1rem; opacity: 0.8;">&copy; 2026 Self-Care Navigation Inc. All rights reserved.</p>
-        </div>
-    </footer>
+            const [formData, setFormData] = useState({
+                date: new Date().toISOString().split('T')[0],
+                name: '',
+                fact: '',
+                emotion: '',
+                anger: 3,
+                disappointment: 3,
+                worry: 3,
+                control: '3: やや不安',
+                action: '',
+                evaluation: '',
+                tag: ''
+            });
 
-    <script src="app.js"></script>
+            useEffect(() => {
+                if (activeTab === 'list') {
+                    updateChart();
+                }
+            }, [activeTab, logs]);
+
+            const handleInputChange = (e) => {
+                const { name, value } = e.target;
+                setFormData({ ...formData, [name]: value });
+            };
+
+            const handleSliderChange = (e) => {
+                const { name, value } = e.target;
+                setFormData({ ...formData, [name]: parseInt(value) });
+            };
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                const newLog = {
+                    ...formData,
+                    id: Date.now()
+                };
+                setLogs([newLog, ...logs].sort((a, b) => new Date(b.date) - new Date(a.date)));
+                setFormData({
+                    date: new Date().toISOString().split('T')[0],
+                    name: '',
+                    fact: '',
+                    emotion: '',
+                    anger: 3,
+                    disappointment: 3,
+                    worry: 3,
+                    control: '3: やや不安',
+                    action: '',
+                    evaluation: '',
+                    tag: ''
+                });
+                setActiveTab('list');
+            };
+
+            const updateChart = () => {
+                if (!chartRef.current) return;
+
+                const last7Days = [];
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date();
+                    date.setDate(date.getDate() - i);
+                    last7Days.push(date.toISOString().split('T')[0]);
+                }
+
+                const angerData = last7Days.map(date => {
+                    const log = logs.find(l => l.date === date);
+                    return log ? log.anger : null;
+                });
+
+                const disappointmentData = last7Days.map(date => {
+                    const log = logs.find(l => l.date === date);
+                    return log ? log.disappointment : null;
+                });
+
+                const worryData = last7Days.map(date => {
+                    const log = logs.find(l => l.date === date);
+                    return log ? log.worry : null;
+                });
+
+                if (chartInstance.current) {
+                    chartInstance.current.destroy();
+                }
+
+                const ctx = chartRef.current.getContext('2d');
+                chartInstance.current = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: last7Days.map(d => d.substring(5)),
+                        datasets: [
+                            {
+                                label: '怒り',
+                                data: angerData,
+                                borderColor: '#e74c3c',
+                                backgroundColor: 'rgba(231, 76, 60, 0.08)',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                fill: true,
+                                pointBackgroundColor: '#e74c3c',
+                                pointRadius: 4
+                            },
+                            {
+                                label: '失望',
+                                data: disappointmentData,
+                                borderColor: '#f39c12',
+                                backgroundColor: 'rgba(243, 156, 18, 0.08)',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                fill: true,
+                                pointBackgroundColor: '#f39c12',
+                                pointRadius: 4
+                            },
+                            {
+                                label: '心配',
+                                data: worryData,
+                                borderColor: '#3498db',
+                                backgroundColor: 'rgba(52, 152, 219, 0.08)',
+                                borderWidth: 2,
+                                tension: 0.4,
+                                fill: true,
+                                pointBackgroundColor: '#3498db',
+                                pointRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color: '#34495e',
+                                    font: { size: 12 }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                min: 1,
+                                max: 5,
+                                ticks: { color: '#7f8c8d' },
+                                grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                            },
+                            x: {
+                                ticks: { color: '#7f8c8d' },
+                                grid: { color: 'rgba(0, 0, 0, 0.05)' }
+                            }
+                        }
+                    }
+                });
+            };
+
+            return (
+                <>
+                    <header>
+                        <div className="header-content">
+                            <div className="header-left">
+                                <span>📊</span>
+                                <span>My感情ログ</span>
+                            </div>
+                            <nav className="header-nav">
+                                <button
+                                    className={`tab-btn ${activeTab === 'list' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('list')}
+                                >
+                                    📋 一覧
+                                </button>
+                                <button
+                                    className={`tab-btn ${activeTab === 'add' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('add')}
+                                >
+                                    ➕ 記録する
+                                </button>
+                            </nav>
+                        </div>
+                    </header>
+
+                    <main>
+                        {activeTab === 'add' && (
+                            <div className="form-container">
+                                <div className="form-header">
+                                    <h2>新しい記録をつける</h2>
+                                    <p>事実と感情を分けて、客観的に振り返りましょう。</p>
+                                </div>
+                                <form onSubmit={handleSubmit} className="form-body">
+                                    <div className="form-row">
+                                        <div className="form-group">
+                                            <label>日付 <span className="required">*</span></label>
+                                            <input type="date" name="date" required value={formData.date} onChange={handleInputChange} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>見出し / 名前</label>
+                                            <input type="text" name="name" value={formData.name} onChange={handleInputChange} placeholder="例: 月曜の憂鬱" />
+                                        </div>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>起きたこと（客観的な事実） <span className="required">*</span></label>
+                                        <textarea name="fact" required value={formData.fact} onChange={handleInputChange} placeholder="例: スタッフの方に失礼な態度をしてしまった"></textarea>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>思考・感情（その時どう感じたか） <span className="required">*</span></label>
+                                        <textarea name="emotion" required value={formData.emotion} onChange={handleInputChange} placeholder="例: 就活に影響が出ないか心配。申し訳ない。"></textarea>
+                                    </div>
+
+                                    <div className="emotion-section">
+                                        <h3>感情レベルを記録</h3>
+
+                                        <div className="emotion-input-group">
+                                            <label className="emotion-label anger">🔴 怒り (Lv {formData.anger})</label>
+                                            <input type="range" name="anger" className="emotion-slider" min="1" max="5" value={formData.anger} onChange={handleSliderChange} />
+                                        </div>
+
+                                        <div className="emotion-input-group">
+                                            <label className="emotion-label disappointment">🟠 失望 (Lv {formData.disappointment})</label>
+                                            <input type="range" name="disappointment" className="emotion-slider" min="1" max="5" value={formData.disappointment} onChange={handleSliderChange} />
+                                        </div>
+
+                                        <div className="emotion-input-group">
+                                            <label className="emotion-label worry">🔵 心配 (Lv {formData.worry})</label>
+                                            <input type="range" name="worry" className="emotion-slider" min="1" max="5" value={formData.worry} onChange={handleSliderChange} />
+                                        </div>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>コントロール感 <span className="required">*</span></label>
+                                        <select name="control" value={formData.control} onChange={handleInputChange}>
+                                            <option value="5: 完全に安定">5: 完全に安定</option>
+                                            <option value="4: ほぼ安定">4: ほぼ安定</option>
+                                            <option value="3: やや不安">3: やや不安</option>
+                                            <option value="2: 不安が強い">2: 不安が強い</option>
+                                            <option value="1: パニック・制御不能">1: パニック・制御不能</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="form-row">
+                                        <div className="form-group">
+                                            <label>実行した対処法</label>
+                                            <input type="text" name="action" value={formData.action} onChange={handleInputChange} placeholder="例: 情報を遮断して寝た" />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>タグ</label>
+                                            <input type="text" name="tag" value={formData.tag} onChange={handleInputChange} placeholder="例: 仕事, 人間関係" />
+                                        </div>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label>事後評価（やってみてどうだったか）</label>
+                                        <textarea name="evaluation" value={formData.evaluation} onChange={handleInputChange} placeholder="例: ハードルを下げるのが有効だった"></textarea>
+                                    </div>
+
+                                    <div className="form-actions">
+                                        <button type="button" onClick={() => setActiveTab('list')} className="btn btn-secondary">キャンセル</button>
+                                        <button type="submit" className="btn btn-primary">記録を保存する</button>
+                                    </div>
+                                </form>
+                            </div>
+                        )}
+
+                        {activeTab === 'list' && (
+                            <>
+                                {logs.length > 0 && (
+                                    <div className="chart-container">
+                                        <h3>📈 7日間の感情トレンド</h3>
+                                        <div className="chart-inner">
+                                            <canvas ref={chartRef}></canvas>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="logs-container">
+                                    {logs.length === 0 ? (
+                                        <div className="empty-state">
+                                            <p>📝 記録がありません。</p>
+                                            <button onClick={() => setActiveTab('add')} className="btn btn-primary">最初の記録をつける</button>
+                                        </div>
+                                    ) : (
+                                        logs.map(log => (
+                                            <article key={log.id} className="log-card">
+                                                <div className="log-header">
+                                                    <div>
+                                                        <div className="log-date">📅 {log.date}</div>
+                                                        {log.name && <div className="log-title">{log.name}</div>}
+                                                    </div>
+                                                    <div className="log-badges">
+                                                        <span className="badge anger">怒: Lv{log.anger}</span>
+                                                        <span className="badge disappointment">失: Lv{log.disappointment}</span>
+                                                        <span className="badge worry">心: Lv{log.worry}</span>
+                                                        <span className="badge tag">{log.control}</span>
+                                                        {log.tag && <span className="badge tag">#{log.tag}</span>}
+                                                    </div>
+                                                </div>
+                                                <div className="log-body">
+                                                    <div className="content-grid">
+                                                        <div className="content-box">
+                                                            <h4>起きたこと(事実)</h4>
+                                                            <p>{log.fact}</p>
+                                                        </div>
+                                                        <div className="content-box">
+                                                            <h4>思考・感情</h4>
+                                                            <p>{log.emotion}</p>
+                                                        </div>
+                                                    </div>
+
+                                                    {(log.action || log.evaluation) && (
+                                                        <div className="content-grid">
+                                                            {log.action && (
+                                                                <div className="content-box">
+                                                                    <h4>実行した対処法</h4>
+                                                                    <p>{log.action}</p>
+                                                                </div>
+                                                            )}
+                                                            {log.evaluation && (
+                                                                <div className="content-box">
+                                                                    <h4>事後評価</h4>
+                                                                    <p>{log.evaluation}</p>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </article>
+                                        ))
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </main>
+                </>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
 </body>
 </html>
